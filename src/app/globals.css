@@ -1,0 +1,143 @@
+@import "tailwindcss";
+
+/* ─────────────────────────────────────────────────────────────────────────
+   Design tokens — thème unique sombre « casino haut de gamme »
+   Or = prestige (soldes, gains, titres) · Néon = interactivité (focus, actif)
+   ───────────────────────────────────────────────────────────────────────── */
+@theme {
+  --color-ink-950: #05060a;
+  --color-ink-900: #090a11;
+  --color-ink-850: #0d0f18;
+  --color-ink-800: #12141f;
+  --color-ink-700: #1a1d2b;
+  --color-ink-600: #252939;
+  --color-ink-500: #353a4f;
+
+  --color-text: #f4f1ea;
+  --color-text-soft: #c9cbd6;
+  --color-muted: #8d93a8;
+  --color-faint: #5d6278;
+
+  --color-gold-50: #fff8e6;
+  --color-gold-200: #f7d98b;
+  --color-gold-400: #e6b450;
+  --color-gold-600: #b8862b;
+  --color-gold-800: #6b4a10;
+
+  --color-neon-cyan: #22e3ff;
+  --color-neon-magenta: #ff3dbb;
+  --color-neon-violet: #8b5cf6;
+
+  --color-felt-900: #062219;
+  --color-felt-700: #0b3d2e;
+  --color-felt-500: #116149;
+
+  --color-success: #34d399;
+  --color-danger: #fb5a78;
+  --color-warning: #fbbf24;
+
+  --font-display: var(--font-cinzel), "Times New Roman", serif;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+
+  --shadow-glow-gold: 0 0 0 1px rgb(230 180 80 / 0.35), 0 8px 32px -8px rgb(230 180 80 / 0.45);
+  --shadow-glow-cyan: 0 0 0 1px rgb(34 227 255 / 0.45), 0 0 24px -4px rgb(34 227 255 / 0.55);
+  --shadow-glow-magenta: 0 0 0 1px rgb(255 61 187 / 0.45), 0 0 24px -4px rgb(255 61 187 / 0.5);
+  --shadow-card: 0 1px 0 0 rgb(255 255 255 / 0.04) inset, 0 20px 48px -24px rgb(0 0 0 / 0.8);
+
+  --animate-shimmer: shimmer 2.4s linear infinite;
+  --animate-float: float 6s ease-in-out infinite;
+  --animate-pulse-glow: pulse-glow 2.8s ease-in-out infinite;
+
+  @keyframes shimmer {
+    from { background-position: -200% 0; }
+    to { background-position: 200% 0; }
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+  @keyframes pulse-glow {
+    0%, 100% { opacity: 0.55; }
+    50% { opacity: 1; }
+  }
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    min-height: 100dvh;
+    background-color: var(--color-ink-900);
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -10%, rgb(230 180 80 / 0.10), transparent 60%),
+      radial-gradient(ellipse 60% 40% at 100% 0%, rgb(255 61 187 / 0.07), transparent 60%),
+      radial-gradient(ellipse 60% 40% at 0% 100%, rgb(34 227 255 / 0.06), transparent 60%);
+    background-attachment: fixed;
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    font-feature-settings: "cv11", "ss01";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  ::selection {
+    background: rgb(230 180 80 / 0.35);
+    color: var(--color-gold-50);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-neon-cyan);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  /* Texte doré dégradé (titres, montants importants). */
+  .text-gold {
+    background: linear-gradient(180deg, var(--color-gold-50) 0%, var(--color-gold-200) 35%, var(--color-gold-400) 65%, var(--color-gold-600) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  /* Surface en verre fumé utilisée par les cartes, modales, header. */
+  .surface {
+    background: linear-gradient(180deg, rgb(26 29 43 / 0.82), rgb(13 15 24 / 0.9));
+    border: 1px solid rgb(255 255 255 / 0.07);
+    box-shadow: var(--shadow-card);
+    backdrop-filter: blur(14px);
+  }
+
+  /* Liseré lumineux en dégradé or → néon autour d'un élément. */
+  .ring-gradient {
+    position: relative;
+  }
+  .ring-gradient::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    padding: 1px;
+    border-radius: inherit;
+    background: linear-gradient(135deg, rgb(230 180 80 / 0.7), rgb(255 61 187 / 0.35) 50%, rgb(34 227 255 / 0.55));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
