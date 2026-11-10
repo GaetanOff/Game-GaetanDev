@@ -1,0 +1,14 @@
+# Caddy obtient et renouvelle automatiquement le certificat HTTPS (Let's Encrypt).
+# DOMAIN vaut game.gaetandev.fr par défaut (voir docker-compose.yml).
+{$DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+
+	# Caddy remplace X-Forwarded-For par l'IP réelle du client (il ignore la
+	# valeur envoyée par le client) : le rate limiting s'appuie dessus.
+	reverse_proxy app:3000
+}
