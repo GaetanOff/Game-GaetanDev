@@ -1,0 +1,47 @@
+# Services de développement local : base de données, base de test, serveur mail.
+# Lancement : docker compose -f docker-compose.dev.yml up -d
+name: gaetandev-casino-dev
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: casino
+      POSTGRES_PASSWORD: casino
+      POSTGRES_DB: casino
+    ports:
+      - "5433:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U casino -d casino"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Base jetable pour les tests d'intégration (données en RAM).
+  db-test:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: casino
+      POSTGRES_PASSWORD: casino
+      POSTGRES_DB: casino_test
+    ports:
+      - "5434:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U casino -d casino_test"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Capture tous les emails envoyés en local : http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
+volumes:
+  db-data:

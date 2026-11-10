@@ -1,0 +1,204 @@
+// Schéma de la plateforme. Les modèles User / Session / Account / Verification /
+// RateLimit suivent le format attendu par Better Auth (ne pas renommer leurs champs).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─── Comptes ────────────────────────────────────────────────────────────────
+
+model User {
+  id               String    @id
+  // Better Auth : `name` reçoit le pseudo à l'inscription, `image` l'identifiant
+  // d'avatar prédéfini (jamais une URL).
+  name             String
+  email            String    @unique
+  emailVerified    Boolean   @default(false)
+  image            String?
+  // Plugin username : `username` = pseudo normalisé (minuscules, unique),
+  // `displayUsername` = pseudo tel que saisi.
+  username         String?   @unique
+  displayUsername  String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  // Champs de la plateforme : jamais exposés à Better Auth, donc impossibles à
+  // modifier via ses routes. Seuls les services serveur y touchent.
+  balance          Int       @default(0)
+  lastDailyBonusAt DateTime?
+
+  sessions     Session[]
+  accounts     Account[]
+  transactions WalletTransaction[]
+  games        GameSession[]
+  stats        UserGameStats[]
+
+  @@index([balance(sort: Desc)])
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String? // hash scrypt (Better Auth)
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+// Compteurs du rate limiting de Better Auth (connexion, inscription, reset…).
+model RateLimit {
+  id          String @id
+  key         String @unique
+  count       Int
+  lastRequest BigInt
+
+  @@map("rate_limit")
+}
+
+// ─── Portefeuille ───────────────────────────────────────────────────────────
+
+enum TxType {
+  SIGNUP_BONUS
+  DAILY_BONUS
+  BET
+  PAYOUT
+  REFUND
+  ADJUSTMENT
+}
+
+// Journal immuable : chaque mouvement de jetons y est inscrit, dans la même
+// transaction SQL que la mise à jour du solde.
+model WalletTransaction {
+  id            String       @id @default(cuid())
+  userId        String
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type          TxType
+  amount        Int // signé : négatif = débit, positif = crédit
+  balanceAfter  Int
+  gameSessionId String?
+  gameSession   GameSession? @relation(fields: [gameSessionId], references: [id], onDelete: SetNull)
+  reason        String?
+  createdAt     DateTime     @default(now())
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([gameSessionId])
+  @@map("wallet_transaction")
+}
+
+// ─── Jeux ───────────────────────────────────────────────────────────────────
+
+enum GameStatus {
+  ACTIVE
+  FINISHED
+}
+
+enum Outcome {
+  WIN
+  LOSS
+  PUSH
+}
+
+// Une partie. `state` contient l'état complet (sabot, carte cachée…) et n'est
+// jamais envoyé au client : seul `toPublicState()` du moteur l'est.
+model GameSession {
+  id          String     @id @default(cuid())
+  userId      String
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  gameSlug    String
+  status      GameStatus @default(ACTIVE)
+  state       Json
+  version     Int        @default(0) // verrou optimiste
+  totalBet    Int        @default(0)
+  totalPayout Int        @default(0)
+  outcome     Outcome?
+  summary     Json?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  finishedAt  DateTime?
+
+  actions      GameAction[]
+  transactions WalletTransaction[]
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([userId, gameSlug, status])
+  // + index unique partiel « une seule partie ACTIVE par joueur et par jeu »,
+  //   ajouté en SQL dans la migration (Prisma ne sait pas l'exprimer).
+  @@map("game_session")
+}
+
+// Journal des actions d'une partie : audit + idempotence (anti double-clic).
+model GameAction {
+  id             String      @id @default(cuid())
+  sessionId      String
+  session        GameSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  clientActionId String
+  seq            Int
+  action         Json
+  response       Json
+  createdAt      DateTime    @default(now())
+
+  @@unique([sessionId, clientActionId])
+  @@unique([sessionId, seq])
+  @@map("game_action")
+}
+
+// Statistiques agrégées, mises à jour dans la transaction de fin de partie.
+model UserGameStats {
+  userId       String
+  user         User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  gameSlug     String
+  gamesPlayed  Int    @default(0)
+  wins         Int    @default(0)
+  losses       Int    @default(0)
+  pushes       Int    @default(0)
+  totalWagered Int    @default(0)
+  totalWon     Int    @default(0)
+  biggestWin   Int    @default(0)
+
+  @@id([userId, gameSlug])
+  @@map("user_game_stats")
+}
