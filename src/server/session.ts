@@ -34,7 +34,10 @@ const USER_SELECT = {
  * durée d'une requête : plusieurs composants peuvent l'appeler sans surcoût.
  */
 export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
-  const session = await getAuth().api.getSession({ headers: await headers() });
+  // `headers()` d'abord : il signale à Next que la page est dynamique, avant
+  // toute lecture des variables d'environnement (absentes au moment du build Docker).
+  const requestHeaders = await headers();
+  const session = await getAuth().api.getSession({ headers: requestHeaders });
   if (!session) return null;
 
   const db = getDb();
