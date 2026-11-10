@@ -20,5 +20,6 @@ export const blackjackManifest = defineManifest({
     "Split jusqu'à 4 mains ; les As splittés reçoivent une seule carte.",
     "Assurance proposée quand le croupier montre un As (paie 2:1).",
   ],
+  footnote: "Raccourcis : T tirer · R rester · D doubler · S séparer · Entrée distribuer.",
   Cover: BlackjackCover,
 });

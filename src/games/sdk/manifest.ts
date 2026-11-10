@@ -17,6 +17,8 @@ export type GameManifest = {
   maxBet: number;
   /** Règles résumées, affichées à côté de la table. */
   rules: readonly string[];
+  /** Note facultative sous les règles (ex. raccourcis clavier). */
+  footnote?: string;
   /** Badge « Nouveau » dans le lobby. */
   isNew?: boolean;
   /** Visuel de la carte du lobby (composant serveur, purement décoratif). */

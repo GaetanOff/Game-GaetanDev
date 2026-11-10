@@ -84,10 +84,7 @@ export default async function GamePage({ params }: Params) {
                 </li>
               ))}
             </ul>
-            <p className="text-xs text-faint">
-              Raccourcis : <kbd>T</kbd> tirer · <kbd>R</kbd> rester · <kbd>D</kbd> doubler · <kbd>S</kbd> séparer ·{" "}
-              <kbd>Entrée</kbd> distribuer.
-            </p>
+            {manifest.footnote ? <p className="text-xs text-faint">{manifest.footnote}</p> : null}
           </CardContent>
         </Card>
       </div>
