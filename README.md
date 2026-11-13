@@ -3,8 +3,8 @@
 Plateforme de mini-jeux de casino **sans argent réel** : les joueurs utilisent une monnaie virtuelle gratuite
 (10 000 jetons à l'inscription, 1 000 par jour), sans aucun achat ni retrait.
 
-Version 1 : la plateforme complète (comptes, portefeuille, lobby, classement, profils, historique) et un jeu, le
-**Blackjack**. L'architecture est conçue pour ajouter d'autres jeux sans toucher au cœur :
+La plateforme complète (comptes, portefeuille, lobby, classement, profils, historique) et deux jeux : le
+**Blackjack** et la **Roulette européenne**. L'architecture est conçue pour ajouter d'autres jeux sans toucher au cœur :
 voir [docs/AJOUTER-UN-JEU.md](docs/AJOUTER-UN-JEU.md).
 
 ---
@@ -46,6 +46,9 @@ voir [docs/AJOUTER-UN-JEU.md](docs/AJOUTER-UN-JEU.md).
 - **Blackjack** : 6 jeux, blackjack payé 3:2, croupier qui reste sur 17 (S17) et vérifie son blackjack,
   assurance 2:1, double (y compris après split), split jusqu'à 4 mains. Animations, sons désactivables,
   raccourcis clavier, reprise de la partie après une déconnexion.
+- **Roulette européenne** : un seul zéro, tapis complet (pleins, chevaux, transversales, carrés, sixains, trios et
+  premier carré avec le zéro, douzaines, colonnes, chances simples), paiements de 35:1 à 1:1, roue et bille
+  animées, derniers numéros, annuler / effacer / doubler les mises, tapis vertical sur mobile.
 - **Social** : classements (solde, gains nets, plus gros gain), profils publics avec statistiques (parties,
   taux de victoire, plus gros gain), historique détaillé de ses parties.
 
@@ -125,6 +128,8 @@ Ce qui est couvert :
 - **Moteur Blackjack** : chaque règle (3:2, S17, peek, assurance, double, split, As splittés, 4 mains max),
   validation des entrées, absence de fuite de la carte cachée, et **3 000 parties aléatoires** (aucune partie
   infinie, aucune carte en trop, gains bornés).
+- **Moteur Roulette** : nombre exact d'emplacements du tapis, paiement de chaque type de mise, **avantage maison
+  de 1/37 vérifié sur chacune des 157 mises**, zéro et chances simples, validation, équité sur 37 000 lancers.
 - **Portefeuille** : débits, crédits, tout-ou-rien, montants invalides, **25 mises simultanées** sur un même
   solde, bonus de bienvenue et quotidien appelés en parallèle (une seule fois crédités).
 - **Orchestrateur de parties** : solde insuffisant, double démarrage, même action rejouée 5 fois en parallèle,
@@ -283,7 +288,8 @@ Le détail est dans [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). En résumé :
 │  ├─ games/
 │  │  ├─ sdk/                    Contrat des jeux, hook client, outils de test
 │  │  ├─ registry.ts             ← une ligne par jeu
-│  │  └─ blackjack/              Le module Blackjack (moteur, table, résumé)
+│  │  ├─ blackjack/              Le module Blackjack (moteur, table, résumé)
+│  │  └─ roulette/               Le module Roulette (table des mises, moteur, roue, tapis)
 │  ├─ lib/                       Utilitaires partagés client/serveur
 │  └─ server/                    Code serveur uniquement (auth, portefeuille, parties, social)
 └─ tests/integration/            Tests sur PostgreSQL

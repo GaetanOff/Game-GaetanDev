@@ -1,5 +1,6 @@
 import "server-only";
 import blackjack from "./blackjack";
+import roulette from "./roulette";
 import type { GameManifest } from "./sdk/manifest";
 import type { GameModule } from "./sdk/module";
 
@@ -9,7 +10,7 @@ import type { GameModule } from "./sdk/module";
  *  à cette liste. Aucune autre modification de la plateforme n'est nécessaire.
  * ═══════════════════════════════════════════════════════════════════════════
  */
-const MODULES: readonly GameModule[] = [blackjack];
+const MODULES: readonly GameModule[] = [blackjack, roulette];
 
 const bySlug = new Map<string, GameModule>();
 for (const game of MODULES) {
