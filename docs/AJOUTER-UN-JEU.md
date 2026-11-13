@@ -166,6 +166,11 @@ const { game, balance, pending, start, act } = useGameSession<PileOuFaceView>(sl
 resynchronisation sur conflit, les messages d'erreur (solde insuffisant…) et la mise à jour du solde affiché
 dans l'en-tête. `game.state` contient **exactement** ce que renvoie ton `toPublicState`.
 
+**Jeu en un coup avec une animation de résultat** (roue, rouleaux, pièce…) : le serveur répond avant la fin de
+l'animation. Pour ne pas dévoiler le gain dans le solde avant que le joueur ne voie le résultat, passe
+`{ deferPayout: true }` en 4ᵉ argument et appelle `revealPayout()` quand l'animation se termine (exemple :
+[la roulette](../src/games/roulette/client/RouletteTable.tsx)).
+
 Réutilise le design system : `Button`, `Card`, `TokenAmount` (`src/components/ui`), `playSound("win")`
 (`src/lib/sound.ts`), les couleurs `gold-*`, `neon-*`, `felt-*`. La table ne décide jamais du résultat : elle
 anime ce que le serveur a tiré (ici, la pièce tourne puis s'arrête sur `view.result`).

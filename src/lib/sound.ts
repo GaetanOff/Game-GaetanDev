@@ -6,7 +6,7 @@ import { useSyncExternalStore } from "react";
  * Effets sonores synthétisés avec la Web Audio API : aucun fichier audio à
  * charger (ni licence à gérer). Le réglage on/off est mémorisé dans le navigateur.
  */
-export type SoundName = "deal" | "flip" | "chip" | "click" | "win" | "blackjack" | "lose" | "push" | "bonus";
+export type SoundName = "deal" | "flip" | "chip" | "click" | "win" | "blackjack" | "lose" | "push" | "bonus" | "tick" | "ball";
 
 const STORAGE_KEY = "casino:sound";
 let enabled = true;
@@ -124,6 +124,16 @@ export function playSound(name: SoundName) {
     case "push":
       tone(ac, 440, t, 0.14, "sine", 0.12);
       tone(ac, 440, t + 0.16, 0.14, "sine", 0.1);
+      break;
+    case "tick":
+      // Bille qui heurte les séparateurs de la roue.
+      tone(ac, 2600 + Math.random() * 500, t, 0.018, "square", 0.025);
+      break;
+    case "ball":
+      // Bille qui tombe dans sa case.
+      noise(ac, t, 0.09, 1800, 0.25);
+      tone(ac, 900, t + 0.02, 0.08, "triangle", 0.07);
+      tone(ac, 1300, t + 0.11, 0.05, "triangle", 0.04);
       break;
     case "bonus":
       [783.99, 987.77, 1174.66, 1567.98].forEach((f, i) => tone(ac, f, t + i * 0.06, 0.2, "triangle", 0.1));

@@ -16,7 +16,21 @@ import { GameApiError, gameApi, newActionId } from "./api";
  *    retour de la connexion ;
  *  - solde de l'en-tête mis à jour en direct.
  */
-export function useGameSession<V>(slug: string, initialGame: GameView<V> | null, initialBalance: number) {
+export type GameSessionOptions = {
+  /**
+   * Jeux en un coup avec une animation de résultat (roue, rouleaux…) : le gain
+   * n'apparaît dans le solde qu'à l'appel de `revealPayout()`, pour ne pas
+   * dévoiler le résultat avant la fin de l'animation.
+   */
+  deferPayout?: boolean;
+};
+
+export function useGameSession<V>(
+  slug: string,
+  initialGame: GameView<V> | null,
+  initialBalance: number,
+  options: GameSessionOptions = {},
+) {
   const toast = useToast();
   const [game, setGame] = useState<GameView<V> | null>(initialGame);
   const [previous, setPrevious] = useState<GameView<V> | null>(null);
@@ -24,6 +38,8 @@ export function useGameSession<V>(slug: string, initialGame: GameView<V> | null,
   const [pending, setPending] = useState(false);
   const busy = useRef(false);
   const gameRef = useRef(game);
+  const deferredBalance = useRef<number | null>(null);
+  const deferPayout = options.deferPayout ?? false;
 
   const adopt = useCallback((next: GameView<V> | null, nextBalance?: number) => {
     setPrevious(gameRef.current);
@@ -35,7 +51,31 @@ export function useGameSession<V>(slug: string, initialGame: GameView<V> | null,
     }
   }, []);
 
-  const commit = useCallback((env: GameEnvelope<V>) => adopt(env.game, env.balance), [adopt]);
+  const commit = useCallback(
+    (env: GameEnvelope<V>) => {
+      // Jeu à animation de résultat : on n'affiche que la mise débitée, le gain
+      // sera ajouté par `revealPayout()` quand l'animation montre le résultat.
+      if (deferPayout && env.game.status === "FINISHED" && env.game.totalPayout > 0) {
+        deferredBalance.current = env.balance;
+        adopt(env.game, env.balance - env.game.totalPayout);
+      } else {
+        deferredBalance.current = null;
+        adopt(env.game, env.balance);
+      }
+    },
+    [adopt, deferPayout],
+  );
+
+  const revealPayout = useCallback(() => {
+    const b = deferredBalance.current;
+    if (b === null) return;
+    deferredBalance.current = null;
+    setBalance(b);
+    setLiveBalance(b);
+  }, []);
+
+  // Le joueur quitte la page pendant l'animation : le solde réel est affiché quand même.
+  useEffect(() => revealPayout, [revealPayout]);
 
   const resync = useCallback(async () => {
     try {
@@ -131,5 +171,5 @@ export function useGameSession<V>(slug: string, initialGame: GameView<V> | null,
     };
   }, [resync]);
 
-  return { game, previous, balance, pending, start, act, resync };
+  return { game, previous, balance, pending, start, act, resync, revealPayout };
 }
